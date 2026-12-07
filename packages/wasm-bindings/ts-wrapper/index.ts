@@ -8,7 +8,7 @@ export { flushDirtyTiles } from './DirtyTiles';
 export { BlendMode, blendModeFromManifest, blendModeToManifest } from './BlendMode';
 export type { BlendModeValue } from './BlendMode';
 export type {
-  NvtsEngineModule, ImageProcessor, TiledLayer, Compositor, HistoryManager,
+    NvtsEngineModule, ImageProcessor, TiledLayer, Compositor, HistoryManager,
 } from '../build/engine.js';
 
 export { WasmRuntimeManager } from './WasmRuntimeManager';

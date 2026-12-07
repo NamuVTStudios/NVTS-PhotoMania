@@ -1,113 +1,131 @@
 name: Deploy NVTS PhotoMania to GitHub Pages
 
 on:
-  push:
-    branches:
-      - main
-  workflow_dispatch:
+    push:
+        branches:
+            - main
+    workflow_dispatch:
 
 permissions:
-  contents: read
-  pages: write
-  id-token: write
+    contents: read
+    pages: write
+    id-token: write
 
 concurrency:
-  group: github-pages
-  cancel-in-progress: true
+    group: github-pages
+    cancel-in-progress: true
 
 jobs:
-  build-and-deploy:
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    defaults:
-      run:
-        working-directory: NVTS-PhotoMania
+    build-and-deploy:
+        runs-on: ubuntu-latest
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        defaults:
+            run:
+                working-directory: NVTS-PhotoMania
 
-    steps:
-      - name: Checkout PhotoMania
-        uses: actions/checkout@v4
-        with:
-          path: NVTS-PhotoMania
-          persist-credentials: false
+        steps:
+            -
+                name: Checkout PhotoMania
+                uses: actions/checkout@v4
+                with:
+                    path: NVTS-PhotoMania
+                    persist-credentials: false
 
-      - name: Checkout Shared Core
-        uses: actions/checkout@v4
-        with:
-          repository: NamuVTStudios/NVTS-Shared-Core
-          ref: main
-          path: NVTS-Shared-Core
-          token: ${{ secrets.NVTS_SHARED_REPOS_READ_TOKEN || github.token }}
-          persist-credentials: false
+            -
+                name: Checkout Shared Core
+                uses: actions/checkout@v4
+                with:
+                    repository: NamuVTStudios/NVTS-Shared-Core
+                    ref: main
+                    path: NVTS-Shared-Core
+                    token: ${{ secrets.NVTS_SHARED_REPOS_READ_TOKEN || github.token }}
+                    persist-credentials: false
 
-      - name: Checkout Shared UI
-        uses: actions/checkout@v4
-        with:
-          repository: NamuVTStudios/NVTS-Shared-UI
-          ref: main
-          path: NVTS-Shared-UI
-          token: ${{ secrets.NVTS_SHARED_REPOS_READ_TOKEN || github.token }}
-          persist-credentials: false
+            -
+                name: Checkout Shared UI
+                uses: actions/checkout@v4
+                with:
+                    repository: NamuVTStudios/NVTS-Shared-UI
+                    ref: main
+                    path: NVTS-Shared-UI
+                    token: ${{ secrets.NVTS_SHARED_REPOS_READ_TOKEN || github.token }}
+                    persist-credentials: false
 
-      - name: Verify shared package links and exports
-        run: node tools/verify-shared-dependencies.mjs
+            -
+                name: Verify shared package links and exports
+                run: node tools/verify-shared-dependencies.mjs
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v4
-        with:
-          version: 12.9.1
-          run_install: false
+            -
+                name: Setup pnpm
+                uses: pnpm/action-setup@v4
+                with:
+                    version: 12.9.1
+                    run_install: false
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-          cache-dependency-path: NVTS-PhotoMania/pnpm-lock.yaml
+            -
+                name: Setup Node.js
+                uses: actions/setup-node@v4
+                with:
+                    node-version: 22
+                    cache: pnpm
+                    cache-dependency-path: NVTS-PhotoMania/pnpm-lock.yaml
 
-      - name: Test Shared Core before consuming it
-        run: node --test tests/libraries/*.test.mjs tests/templates/*.test.mjs
-        working-directory: NVTS-Shared-Core
+            -
+                name: Test Shared Core before consuming it
+                run: node --test tests/libraries/*.test.mjs tests/templates/*.test.mjs tests/localization.test.mjs
+                working-directory: NVTS-Shared-Core
 
-      - name: Test Shared UI before consuming it
-        run: node --test tests/*.test.mjs
-        working-directory: NVTS-Shared-UI
+            -
+                name: Test Shared UI before consuming it
+                run: node --test tests/*.test.mjs
+                working-directory: NVTS-Shared-UI
 
-      - name: Install PhotoMania and shared dependencies
-        run: pnpm install --frozen-lockfile
+            -
+                name: Install PhotoMania and shared dependencies
+                run: pnpm install --frozen-lockfile
 
-      - name: Setup Emscripten SDK
-        uses: mymindstorm/setup-emsdk@v14
-        with:
-          version: latest
+            -
+                name: Setup Emscripten SDK
+                uses: mymindstorm/setup-emsdk@v14
+                with:
+                    version: latest
 
-      - name: Build WebAssembly engine
-        run: pnpm run build:wasm
+            -
+                name: Build WebAssembly engine
+                run: pnpm run build:wasm
 
-      - name: TypeScript validation (web)
-        run: pnpm exec tsc -p tsconfig.web.json --noEmit
+            -
+                name: TypeScript validation (web only)
+                run: pnpm exec tsc -p tsconfig.web.json --noEmit
 
-      - name: Run regression tests
-        run: node --test --test-concurrency=1
+            -
+                name: Run regression tests
+                run: node --test --test-concurrency=1
 
-      - name: Build PhotoMania web application
-        run: pnpm --filter @nvts/web build
+            -
+                name: Build PhotoMania web application
+                run: pnpm --filter @nvts/web build
 
-      - name: Verify production output
-        run: |
-          test -d apps/web/dist
-          test -f apps/web/dist/index.html
-          test -s apps/web/dist/index.html
+            -
+                name: Verify production output
+                run: |
+                    test -d apps/web/dist
+                    test -f apps/web/dist/index.html
+                    test -s apps/web/dist/index.html
 
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@v5
+            -
+                name: Configure GitHub Pages
+                uses: actions/configure-pages@v5
 
-      - name: Upload GitHub Pages artifact
-        uses: actions/upload-pages-artifact@v3
-        with:
-          path: NVTS-PhotoMania/apps/web/dist
+            -
+                name: Upload GitHub Pages artifact
+                uses: actions/upload-pages-artifact@v3
+                with:
+                    path: NVTS-PhotoMania/apps/web/dist
 
-      - name: Deploy to GitHub Pages
-        id: deployment
-        uses: actions/deploy-pages@v4
+            -
+                name: Deploy to GitHub Pages
+                id: deployment
+                uses: actions/deploy-pages@v4

@@ -9,8 +9,8 @@ const src = resolve(repoRoot, 'packages/wasm-bindings/build/engine.wasm');
 const dstDir = resolve(repoRoot, 'apps/web/public/wasm');
 
 if (!existsSync(src)) {
-  console.error(`No existe ${src}. Compila primero el motor (packages/engine/build.sh).`);
-  process.exit(1);
+    console.error(`No existe ${src}. Compila primero el motor (packages/engine/build.sh).`);
+    process.exit(1);
 }
 mkdirSync(dstDir, { recursive: true });
 copyFileSync(src, resolve(dstDir, 'engine.wasm'));

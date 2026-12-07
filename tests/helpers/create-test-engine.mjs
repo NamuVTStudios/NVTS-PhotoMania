@@ -7,12 +7,12 @@ const wasmBinary = readFileSync(wasmPath);
 
 /** Initializes the generated Emscripten module with local Wasm bytes in Node.js. */
 export function createTestEngine() {
-  return createEngine({
-    instantiateWasm(imports, onInstanceReady) {
-      const wasmModule = new WebAssembly.Module(wasmBinary);
-      const instance = new WebAssembly.Instance(wasmModule, imports);
-      onInstanceReady(instance);
-      return instance.exports;
-    },
-  });
+    return createEngine({
+        instantiateWasm(imports, onInstanceReady) {
+            const wasmModule = new WebAssembly.Module(wasmBinary);
+            const instance = new WebAssembly.Instance(wasmModule, imports);
+            onInstanceReady(instance);
+            return instance.exports;
+        },
+    });
 }

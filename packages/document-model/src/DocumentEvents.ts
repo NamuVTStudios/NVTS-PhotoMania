@@ -2,10 +2,10 @@
 export type DocumentChangeKind = 'structure' | 'properties' | 'pixels' | 'history' | 'document';
 
 export interface DocumentChangeEvent {
-  readonly kind: DocumentChangeKind;
-  readonly label: string;
-  readonly documentId: string;
-  readonly revision: number;
+    readonly kind: DocumentChangeKind;
+    readonly label: string;
+    readonly documentId: string;
+    readonly revision: number;
 }
 
 export type DocumentChangeListener = (event: DocumentChangeEvent) => void;

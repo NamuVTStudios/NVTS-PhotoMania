@@ -11,15 +11,15 @@ export type { WorkspaceDefinition, WorkspaceId, WorkspacePanelId } from './types
 
 /** Registro central. El diseño y los paneles de cada espacio viven en su propio archivo. */
 export const WORKSPACES: WorkspaceDefinition[] = [
-  GeneralWorkspace,
-  DigitalIllustrationWorkspace,
-  VectorIllustrationWorkspace,
-  ImageManipulationWorkspace,
-  ComicsWorkspace,
-  StoryboardingWorkspace,
-  AnimationWorkspace,
+    GeneralWorkspace,
+    DigitalIllustrationWorkspace,
+    VectorIllustrationWorkspace,
+    ImageManipulationWorkspace,
+    ComicsWorkspace,
+    StoryboardingWorkspace,
+    AnimationWorkspace,
 ];
 
 export function getWorkspaceDefinition(id: WorkspaceId): WorkspaceDefinition {
-  return WORKSPACES.find((workspace) => workspace.id === id) ?? GeneralWorkspace;
+    return WORKSPACES.find((workspace) => workspace.id === id) ?? GeneralWorkspace;
 }

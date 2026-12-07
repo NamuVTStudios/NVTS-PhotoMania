@@ -1,9 +1,14 @@
-import type { CapacitorConfig } from '@capacitor/cli';
+interface CapacitorProjectConfig {
+    appId: string;
+    appName: string;
+    webDir: string;
+    [key: string]: unknown;
+}
 
-const config: CapacitorConfig = {
+const config = {
     appId: 'com.namuvt.nvts.photomania',
-    appName: "NVTS-PhotoMania",
+    appName: 'NVTS-PhotoMania',
     webDir: '../web/dist',
-};
+} satisfies CapacitorProjectConfig;
 
 export default config;

@@ -59,14 +59,14 @@ export class EyedropperTool extends ToolsBase { constructor() { super('eyedroppe
 export class TextTool extends ToolsBase { constructor() { super('text', 'Texto', 'any'); } }
 
 export function createToolCatalog(): ReadonlyMap<ToolId, ToolsBase> {
-  const tools: ToolsBase[] = [
-    new BrushTool(), new PenTool(), new PencilTool(), new AirbrushTool(), new DecorationTool(), new EraserTool(), new DustRemovalTool(), new VectorEraserTool(), new LineTool(), new RectangleTool(), new EllipseTool(),
-    new FillTool(), new CloneStampTool(), new GradientTool(), new SmudgeTool(), new LiquifyTool(),
-    new RectangleSelectionTool(), new EllipseSelectionTool(), new LassoSelectionTool(), new MagicWandTool(), new ClearSelectionTool(), new PolygonSelectionTool(), new SelectionBrushTool(), new SelectionEraseTool(),
-    new PixelRoundedRectangleTool(), new PixelPolylineTool(), new PixelBezierTool(), new PixelPolygonTool(), new PixelStarTool(), new PixelSpiralTool(), new VectorSelectionTool(), new VectorLineCorrectionTool(),
-    new VectorRectangleTool(), new VectorRoundedRectangleTool(), new VectorEllipseTool(), new VectorLineTool(), new VectorPenTool(),
-    new VectorPolygonTool(), new VectorStarTool(), new VectorFreehandTool(), new VectorPolylineTool(), new VectorSpiralTool(), new VectorParallelLinesTool(), new VectorRadialLinesTool(), new ComicPanelTool(), new SpeechBubbleTool(), new FlashTool(),
-    new HandTool(), new MoveTool(), new EyedropperTool(), new TextTool(),
-  ];
-  return new Map<ToolId, ToolsBase>(tools.map((tool) => [tool.id, tool] as const));
+    const tools: ToolsBase[] = [
+        new BrushTool(), new PenTool(), new PencilTool(), new AirbrushTool(), new DecorationTool(), new EraserTool(), new DustRemovalTool(), new VectorEraserTool(), new LineTool(), new RectangleTool(), new EllipseTool(),
+        new FillTool(), new CloneStampTool(), new GradientTool(), new SmudgeTool(), new LiquifyTool(),
+        new RectangleSelectionTool(), new EllipseSelectionTool(), new LassoSelectionTool(), new MagicWandTool(), new ClearSelectionTool(), new PolygonSelectionTool(), new SelectionBrushTool(), new SelectionEraseTool(),
+        new PixelRoundedRectangleTool(), new PixelPolylineTool(), new PixelBezierTool(), new PixelPolygonTool(), new PixelStarTool(), new PixelSpiralTool(), new VectorSelectionTool(), new VectorLineCorrectionTool(),
+        new VectorRectangleTool(), new VectorRoundedRectangleTool(), new VectorEllipseTool(), new VectorLineTool(), new VectorPenTool(),
+        new VectorPolygonTool(), new VectorStarTool(), new VectorFreehandTool(), new VectorPolylineTool(), new VectorSpiralTool(), new VectorParallelLinesTool(), new VectorRadialLinesTool(), new ComicPanelTool(), new SpeechBubbleTool(), new FlashTool(),
+        new HandTool(), new MoveTool(), new EyedropperTool(), new TextTool(),
+    ];
+    return new Map<ToolId, ToolsBase>(tools.map((tool) => [tool.id, tool] as const));
 }

@@ -1,5 +1,5 @@
 packages:
-  - "packages/*"
-  - "apps/web"
+    - "packages/*"
+    - "apps/web"
 allowBuilds:
-  esbuild: true
+    esbuild: true
