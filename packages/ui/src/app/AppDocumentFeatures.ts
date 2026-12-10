@@ -7,6 +7,7 @@ import { getRenderableLayerStyles, isPixelLayerType, type FilterKind, type Layer
 import { readPreferences } from '../panels/PreferencesPanel';
 import { documentFormats, rememberRecentProject } from '@nvts/storage';
 import type { PixelRegion } from './AppBase';
+import type { RendererRecoveryAware } from '@nvts/renderer';
 import { documentNameFromFile, CANVAS_BLEND_OPERATIONS } from './AppUtilities';
 
 const MAX_FILTER_TILES_PER_FRAME = 8;
@@ -20,6 +21,11 @@ function getFilterKindTilePadding(kind: FilterKind): number {
 
 
 export abstract class AppDocumentFeatures extends AppBase {
+    private rendererRecoveryWaiter: {
+        resolve: () => void;
+        reject: (error: unknown) => void;
+    } | null = null;
+
     protected async openInitialFile(file: File | undefined, fallbackName: string): Promise<void> {
             if (!file) return;
             if (/\.nvtsphoto$/i.test(file.name)) {
@@ -67,12 +73,44 @@ export abstract class AppDocumentFeatures extends AppBase {
             this.ctl = this.documentLifecycle.replace(this.ctl, ctl);
             this.documentUnsubscribe = this.ctl.subscribe((event) => this.onDocumentChanged(event.label));
             this.activeId = this.topRaster()?.id ?? '';
+            this.registerRendererRecoveryHandler();
             this.prepareRendererForDocument(ctl.doc.width, ctl.doc.height);
             this.clearRendererForDocument(ctl.doc.width, ctl.doc.height);
             this.ctx = this.createEngineContext(ctl);
             this.refreshAfterDocumentReplacement();
             this.applyCanvasView();
         }
+
+    private registerRendererRecoveryHandler(): void {
+        const recoveryAware = this.renderer as typeof this.renderer & Partial<RendererRecoveryAware>;
+        recoveryAware.setRecoveryHandler?.(() => this.restoreRendererContent());
+    }
+
+    private restoreRendererContent(): Promise<void> {
+        if (!this.ctl || !this.ctx) return Promise.resolve();
+        this.invalidateFilterRender();
+        this.ctl.comp.invalidateAll();
+        return new Promise<void>((resolve, reject) => {
+            this.rendererRecoveryWaiter = { resolve, reject };
+            this.requestRefreshFrame();
+        });
+    }
+
+    private completeRendererRecovery(): void {
+        const waiter = this.rendererRecoveryWaiter;
+        if (!waiter) return;
+        this.rendererRecoveryWaiter = null;
+        this.syncUI();
+        waiter.resolve();
+    }
+
+    private rejectRendererRecovery(error: unknown): boolean {
+        const waiter = this.rendererRecoveryWaiter;
+        if (!waiter) return false;
+        this.rendererRecoveryWaiter = null;
+        waiter.reject(error);
+        return true;
+    }
 
     protected onDocumentChanged(_label: string): void {
             this.syncUI();
@@ -165,9 +203,17 @@ export abstract class AppDocumentFeatures extends AppBase {
         }
 
     protected requestRefreshFrame(): void {
-            if (this.raf) return;
-            this.raf = requestAnimationFrame(() => { this.raf = 0; this.renderFrame(); });
-        }
+        if (this.raf) return;
+        this.raf = requestAnimationFrame(() => {
+            this.raf = 0;
+            try {
+                this.renderFrame();
+            } catch (error) {
+                const recoveryPending = this.rejectRendererRecovery(error);
+                if (!recoveryPending) throw error;
+            }
+        });
+    }
 
     protected invalidateFilterRender(): void {
             this.filterRenderInvalidated = true;
@@ -300,16 +346,20 @@ export abstract class AppDocumentFeatures extends AppBase {
     }
 
     protected renderFrame(): void {
-            this.processPendingBrushDabs();
-            if (this.strokeLayerHasGlobalFilterDependency()) return;
-            if (this.hasNonDestructiveEffects()) {
-                this.renderWithFilterLayers();
-                return;
+        this.processPendingBrushDabs();
+        if (this.strokeLayerHasGlobalFilterDependency()) return;
+        if (this.hasNonDestructiveEffects()) {
+            this.renderWithFilterLayers();
+            if (!this.filterRenderInvalidated && this.dirtyFilterTiles.size === 0) {
+                this.completeRendererRecovery();
             }
-            this.dirtyFilterTiles.clear();
-            this.filterRenderInvalidated = true;
-            refresh(this.ctx);
+            return;
         }
+        this.dirtyFilterTiles.clear();
+        this.filterRenderInvalidated = true;
+        refresh(this.ctx);
+        this.completeRendererRecovery();
+    }
 
     protected canvasBlend(mode: LayerNode['blendMode']): GlobalCompositeOperation {
             return CANVAS_BLEND_OPERATIONS[mode];

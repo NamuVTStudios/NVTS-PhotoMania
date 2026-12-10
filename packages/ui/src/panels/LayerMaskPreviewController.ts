@@ -16,6 +16,7 @@ export class LayerMaskPreviewController {
     private readonly beforeLabel: HTMLElement;
     private readonly afterLabel: HTMLElement;
     private readonly stage: HTMLElement;
+    private readonly rendererSurfaceHost: HTMLElement | null;
     private active = false;
     private panelVisible = false;
     private snapshotReady = false;
@@ -36,6 +37,7 @@ export class LayerMaskPreviewController {
         this.beforeLabel = this.requireElement<HTMLElement>('#mask-preview-before-label');
         this.afterLabel = this.requireElement<HTMLElement>('#mask-preview-after-label');
         this.stage = this.requireElement<HTMLElement>('.canvas-stage');
+        this.rendererSurfaceHost = this.root.querySelector<HTMLElement>('#renderer-surface-host');
     }
 
     mount(): void {
@@ -94,7 +96,9 @@ export class LayerMaskPreviewController {
         this.modeControl.value = selectedMode;
         this.toolbar.hidden = !previewVisible;
         this.syncCanvasTransform();
-        this.sourceCanvas.style.visibility = selectedMode === 'before' && canShowBefore ? 'hidden' : '';
+        const hideAfterSurface = selectedMode === 'before' && canShowBefore;
+        this.sourceCanvas.style.visibility = hideAfterSurface ? 'hidden' : '';
+        if (this.rendererSurfaceHost) this.rendererSurfaceHost.style.visibility = hideAfterSurface ? 'hidden' : '';
         this.previewClip.hidden = !showSnapshot;
         this.previewClip.classList.toggle('is-split', showSplit);
         // Apply the clipping directly as well as through the CSS class. This keeps
@@ -216,6 +220,7 @@ export class LayerMaskPreviewController {
         this.beforeLabel.hidden = true;
         this.afterLabel.hidden = true;
         this.sourceCanvas.style.visibility = '';
+        if (this.rendererSurfaceHost) this.rendererSurfaceHost.style.visibility = '';
         this.stage.classList.remove('mask-preview-before', 'mask-preview-split');
         this.modeControl.value = 'after';
     }

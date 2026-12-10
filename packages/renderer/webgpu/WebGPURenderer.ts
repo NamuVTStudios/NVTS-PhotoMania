@@ -2,16 +2,19 @@
 // cuyos píxeles viven en la memoria de Wasm.
 // Requiere: `pnpm add -D @webgpu/types` y "types": ["@webgpu/types"] en tsconfig.
 
-import type { RendererBackend } from '../RendererBackend';
+import type { RendererBackend, RendererFailureAware } from '../RendererBackend';
 import shaderCode from '../shaders/layer.wgsl?raw'; // Vite: importa el WGSL como string
 
-export class WebGPURenderer implements RendererBackend {
+export class WebGPURenderer implements RendererBackend, RendererFailureAware {
     readonly kind = 'webgpu' as const;
     private tex?: GPUTexture;
     private bindGroup?: GPUBindGroup;
     private texW = 0;
     private texH = 0;
     private opacity = 1;
+    private failureHandler: ((error: unknown) => void) | null = null;
+    private destroyed = false;
+    private deviceLostError: Error | null = null;
 
     private constructor(
         private readonly canvas: HTMLCanvasElement,
@@ -25,20 +28,44 @@ export class WebGPURenderer implements RendererBackend {
     /** Crea el renderer y coordina la inicialización de sus recursos GPU. */
     static async create(canvas: HTMLCanvasElement): Promise<WebGPURenderer> {
         const device = await this.requestDevice();
-        const { ctx, format } = this.configureCanvas(canvas, device);
-        const pipeline = this.createPipeline(device, format);
-        const uniforms = this.createUniformBuffer(device);
-        const sampler = this.createSampler(device);
-        return new WebGPURenderer(canvas, device, ctx, pipeline, uniforms, sampler);
+        try {
+            const { ctx, format } = this.configureCanvas(canvas, device);
+            const pipeline = this.createPipeline(device, format);
+            const uniforms = this.createUniformBuffer(device);
+            const sampler = this.createSampler(device);
+            const renderer = new WebGPURenderer(canvas, device, ctx, pipeline, uniforms, sampler);
+            renderer.watchDeviceLoss();
+            return renderer;
+        } catch (error) {
+            device.destroy();
+            throw error;
+        }
     }
 
     private static async requestDevice(): Promise<GPUDevice> {
         if (!navigator.gpu) throw new Error('WebGPU no disponible');
         const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
         if (!adapter) throw new Error('Sin adaptador WebGPU');
-        const device = await adapter.requestDevice();
-        device.lost.then((info) => console.error('GPU device lost:', info.message));
-        return device;
+        return adapter.requestDevice();
+    }
+
+    setFailureHandler(handler: (error: unknown) => void): void {
+        this.failureHandler = handler;
+        if (!this.deviceLostError) return;
+        const error = this.deviceLostError;
+        void Promise.resolve().then(() => {
+            if (this.destroyed || this.failureHandler !== handler) return;
+            handler(error);
+        });
+    }
+
+    private watchDeviceLoss(): void {
+        void this.device.lost.then((info) => {
+            if (this.destroyed) return;
+            const error = new Error(`GPU device lost: ${info.message || 'motivo desconocido'}`);
+            this.deviceLostError = error;
+            this.failureHandler?.(error);
+        });
     }
 
     private static configureCanvas(canvas: HTMLCanvasElement, device: GPUDevice): { ctx: GPUCanvasContext; format: GPUTextureFormat } {
@@ -206,6 +233,8 @@ export class WebGPURenderer implements RendererBackend {
     }
 
     destroy(): void {
+        if (this.destroyed) return;
+        this.destroyed = true;
         this.tex?.destroy();
         this.uniforms.destroy();
         this.device.destroy();

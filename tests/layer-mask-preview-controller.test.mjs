@@ -53,6 +53,7 @@ function createPreviewHarness(snapshotProvider) {
     const toolbar = { hidden: true };
     const stage = { classList: createClassList() };
     const status = { textContent: '' };
+    const rendererHost = { style: { visibility: '' } };
     const elements = new Map([
         ['#mask-preview-mode', modeControl],
         ['#canvas-preview-toolbar', toolbar],
@@ -62,10 +63,11 @@ function createPreviewHarness(snapshotProvider) {
         ['#mask-preview-before-label', beforeLabel],
         ['#mask-preview-after-label', afterLabel],
         ['.canvas-stage', stage],
+        ['#renderer-surface-host', rendererHost],
         ['#status', status],
     ]);
     const root = { querySelector: (selector) => elements.get(selector) ?? null };
-    return { controller: new LayerMaskPreviewController(root, sourceCanvas, snapshotProvider), sourceCanvas, previewCanvas, previewClip, divider, beforeLabel, afterLabel, toolbar, stage, modeControl, calls, status };
+    return { controller: new LayerMaskPreviewController(root, sourceCanvas, snapshotProvider), sourceCanvas, previewCanvas, previewClip, divider, beforeLabel, afterLabel, toolbar, stage, modeControl, calls, status, rendererHost };
 }
 
 test('mask preview keeps a captured before image and correctly switches before, split and after modes', async () => {
@@ -95,6 +97,7 @@ test('mask preview keeps a captured before image and correctly switches before, 
         harness.modeControl.value = 'before';
         harness.modeControl.changeHandler();
         assert.equal(harness.sourceCanvas.style.visibility, 'hidden');
+        assert.equal(harness.rendererHost.style.visibility, 'hidden');
         assert.equal(harness.previewClip.hidden, false);
         assert.equal(harness.previewCanvas.style.visibility, 'visible');
         assert.equal(harness.previewClip.style.clipPath, 'none');
@@ -104,6 +107,7 @@ test('mask preview keeps a captured before image and correctly switches before, 
         harness.modeControl.value = 'split';
         harness.modeControl.changeHandler();
         assert.equal(harness.sourceCanvas.style.visibility, '');
+        assert.equal(harness.rendererHost.style.visibility, '');
         assert.equal(harness.previewClip.hidden, false);
         assert.equal(harness.previewCanvas.style.visibility, 'visible');
         assert.equal(harness.previewClip.classList.contains('is-split'), true);

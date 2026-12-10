@@ -6598,3 +6598,27 @@ button.primary {
         opacity: .35;
         pointer-events: none;
 }
+
+/* Renderer output is replaceable; #canvas remains the stable pointer/input surface. */
+.canvas-stage>#renderer-surface-host {
+    position: absolute;
+    z-index: 0;
+    inset: 0;
+    pointer-events: none;
+}
+
+.canvas-stage>#renderer-surface-host>canvas {
+    position: absolute;
+    z-index: 0;
+    display: block;
+    flex: none;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    pointer-events: none;
+}
+
+.canvas-stage>#canvas {
+    z-index: 1;
+    background: transparent;
+}

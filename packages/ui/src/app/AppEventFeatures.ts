@@ -949,11 +949,18 @@ export abstract class AppEventFeatures extends AppVectorFeatures {
             const stage = this.root.querySelector<HTMLElement>('.canvas-stage')!;
             this.bindCanvasFileDrop(stage);
             stage.addEventListener('wheel', (event) => this.handleCanvasWheel(event), { passive: false });
-            new ResizeObserver(() => {
+            const stageResizeObserver = new ResizeObserver(() => {
                 this.applyCanvasView();
                 this.updatePreviewCanvasSize();
                 this.scheduleRefresh();
-            }).observe(stage);
+            });
+            stageResizeObserver.observe(stage);
+            const stageLifecycleObserver = new MutationObserver(() => {
+                if (stage.isConnected) return;
+                stageResizeObserver.disconnect();
+                stageLifecycleObserver.disconnect();
+            });
+            stageLifecycleObserver.observe(stage.ownerDocument.documentElement, { childList: true, subtree: true });
         }
 
     private handleCanvasPointerMove(event: PointerEvent): void {

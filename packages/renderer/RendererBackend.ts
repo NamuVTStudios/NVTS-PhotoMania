@@ -2,6 +2,16 @@
 
 export type RendererSnapshot = { width: number; height: number; pixels: Uint8Array };
 
+export type RendererFailureHandler = (error: unknown) => void;
+
+export interface RendererFailureAware {
+    setFailureHandler(handler: RendererFailureHandler): void;
+}
+
+export interface RendererRecoveryAware {
+    setRecoveryHandler(handler: () => void | Promise<void>): void;
+}
+
 export interface RendererBackend {
     readonly kind: 'webgpu' | 'webgl2' | 'canvaskit';
     /** Crea (o recrea) la textura del lienzo. Si recrea, el contenido se pierde: re-subir todo. */

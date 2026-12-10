@@ -1,7 +1,7 @@
 // WebGL2Renderer.ts — Fallback cuando no hay WebGPU. Misma salida que layer.wgsl:
 // textura RGBA8 sin premultiplicar -> salida premultiplicada con opacidad, ajustada ("contain") al canvas.
 
-import type { RendererBackend } from '../RendererBackend';
+import type { RendererBackend, RendererFailureAware } from '../RendererBackend';
 
 const VS = `#version 300 es
 uniform vec2 uScale;
@@ -30,7 +30,11 @@ function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLSh
     const sh = gl.createShader(type)!;
     gl.shaderSource(sh, src);
     gl.compileShader(sh);
-    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh) ?? 'Error de shader');
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+        const message = gl.getShaderInfoLog(sh) ?? 'Error de shader';
+        gl.deleteShader(sh);
+        throw new Error(message);
+    }
     return sh;
 }
 
@@ -44,12 +48,22 @@ function flipRows(source: Uint8Array, width: number, height: number): Uint8Array
     return output;
 }
 
-export class WebGL2Renderer implements RendererBackend {
+export class WebGL2Renderer implements RendererBackend, RendererFailureAware {
     readonly kind = 'webgl2' as const;
     private tex: WebGLTexture | null = null;
     private texW = 0;
     private texH = 0;
     private opacity = 1;
+    private failureHandler: ((error: unknown) => void) | null = null;
+    private destroyed = false;
+    private contextLost = false;
+
+    private readonly handleContextLost = (event: Event): void => {
+        event.preventDefault();
+        if (this.destroyed) return;
+        this.contextLost = true;
+        this.failureHandler?.(new Error('Se perdio el contexto grafico de WebGL2.'));
+    };
 
     private constructor(
         private readonly canvas: HTMLCanvasElement,
@@ -57,22 +71,55 @@ export class WebGL2Renderer implements RendererBackend {
         private readonly prog: WebGLProgram,
         private readonly uScale: WebGLUniformLocation | null,
         private readonly uOpacity: WebGLUniformLocation | null,
-    ) {}
+    ) {
+        this.canvas.addEventListener('webglcontextlost', this.handleContextLost, false);
+    }
 
     static create(canvas: HTMLCanvasElement): WebGL2Renderer {
         const gl = canvas.getContext('webgl2', { premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
         if (!gl) throw new Error('WebGL2 no disponible');
 
-        const prog = gl.createProgram()!;
-        gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS));
-        gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
-        gl.linkProgram(prog);
-        if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog) ?? 'Error de enlace');
+        const prog = gl.createProgram();
+        if (!prog) {
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
+            throw new Error('No se pudo crear el programa WebGL2.');
+        }
+        try {
+            gl.attachShader(prog, compile(gl, gl.VERTEX_SHADER, VS));
+            gl.attachShader(prog, compile(gl, gl.FRAGMENT_SHADER, FS));
+            gl.linkProgram(prog);
+            if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+                throw new Error(gl.getProgramInfoLog(prog) ?? 'Error de enlace');
+            }
 
-        gl.useProgram(prog);
-        gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
-        return new WebGL2Renderer(canvas, gl, prog,
-            gl.getUniformLocation(prog, 'uScale'), gl.getUniformLocation(prog, 'uOpacity'));
+            gl.useProgram(prog);
+            gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
+            const renderer = new WebGL2Renderer(canvas, gl, prog,
+                gl.getUniformLocation(prog, 'uScale'), gl.getUniformLocation(prog, 'uOpacity'));
+            for (const shader of gl.getAttachedShaders(prog) ?? []) {
+                gl.detachShader(prog, shader);
+                gl.deleteShader(shader);
+            }
+            return renderer;
+        } catch (error) {
+            for (const shader of gl.getAttachedShaders(prog) ?? []) {
+                gl.detachShader(prog, shader);
+                gl.deleteShader(shader);
+            }
+            gl.deleteProgram(prog);
+            gl.getExtension('WEBGL_lose_context')?.loseContext();
+            throw error;
+        }
+    }
+
+    setFailureHandler(handler: (error: unknown) => void): void {
+        this.failureHandler = handler;
+        if (!this.contextLost && this.gl.isContextLost()) this.contextLost = true;
+        if (!this.contextLost) return;
+        void Promise.resolve().then(() => {
+            if (this.destroyed || this.failureHandler !== handler) return;
+            handler(new Error('Se perdio el contexto grafico de WebGL2.'));
+        });
     }
 
     ensureSize(width: number, height: number): void {
@@ -170,6 +217,9 @@ export class WebGL2Renderer implements RendererBackend {
     }
 
     destroy(): void {
+        if (this.destroyed) return;
+        this.destroyed = true;
+        this.canvas.removeEventListener('webglcontextlost', this.handleContextLost, false);
         if (this.tex) this.gl.deleteTexture(this.tex);
         this.gl.deleteProgram(this.prog);
         this.gl.getExtension('WEBGL_lose_context')?.loseContext();

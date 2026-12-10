@@ -192,6 +192,8 @@ export class ComicGuideOverlayController {
     private showGuides = false;
     private showSymmetry = symmetryManager.isEnabled();
     private readonly observer: MutationObserver;
+    private readonly resizeObserver: ResizeObserver;
+    private readonly lifecycleObserver: MutationObserver;
 
     constructor(private readonly root: HTMLElement, private readonly sourceCanvas: HTMLCanvasElement) {
         this.overlay = this.createOverlay();
@@ -209,8 +211,21 @@ export class ComicGuideOverlayController {
         this.rulerModeSelect.addEventListener('change', () => this.updateRulerMode());
         this.observer = new MutationObserver(() => this.syncCanvasView());
         this.observer.observe(this.sourceCanvas, { attributes: true, attributeFilter: ['style', 'width', 'height'] });
-        new ResizeObserver(() => this.syncCanvasView()).observe(this.sourceCanvas.parentElement!);
+        this.resizeObserver = new ResizeObserver(() => this.syncCanvasView());
+        this.resizeObserver.observe(this.sourceCanvas.parentElement!);
+        this.lifecycleObserver = new MutationObserver(() => {
+            if (this.sourceCanvas.isConnected) return;
+            this.destroy();
+        });
+        this.lifecycleObserver.observe(this.root.ownerDocument.documentElement, { childList: true, subtree: true });
         this.syncCanvasView();
+    }
+
+    destroy(): void {
+        this.observer.disconnect();
+        this.resizeObserver.disconnect();
+        this.lifecycleObserver.disconnect();
+        this.overlay.remove();
     }
 
     private createOverlay(): HTMLCanvasElement {
