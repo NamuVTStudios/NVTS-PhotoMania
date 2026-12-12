@@ -121,14 +121,14 @@ test('initial provider failure uses a fresh canvas for the next backend', async 
     const { inputCanvas, surfaceHost } = createHarness();
     let failedSurface;
     let activeSurface;
-    const backend = createBackend(null, 'canvaskit');
+    const backend = createBackend(null, 'webgl2');
     const providers = [
         provider('webgpu', async (canvas) => {
             failedSurface = canvas;
             canvas.claimedContext = 'webgpu';
             throw new Error('pipeline initialization failed after context claim');
         }),
-        provider('canvaskit', async (canvas) => {
+        provider('webgl2', async (canvas) => {
             activeSurface = canvas;
             assert.notEqual(canvas, failedSurface);
             assert.equal(canvas.claimedContext, undefined);
@@ -137,7 +137,7 @@ test('initial provider failure uses a fresh canvas for the next backend', async 
     ];
 
     const renderer = await RendererCoordinator.create(inputCanvas, surfaceHost, providers);
-    assert.equal(renderer.kind, 'canvaskit');
+    assert.equal(renderer.kind, 'webgl2');
     assert.equal(surfaceHost.children.length, 1);
     assert.equal(surfaceHost.children[0], activeSurface);
     assert.equal(failedSurface.parentElement, null);
@@ -157,9 +157,9 @@ test('runtime write failure switches backend and repaints the document before ca
             firstBackend = createBackend(canvas, 'webgpu', { failWrite: true });
             return firstBackend;
         }),
-        provider('canvaskit', async (canvas) => {
+        provider('webgl2', async (canvas) => {
             secondSurface = canvas;
-            secondBackend = createBackend(canvas, 'canvaskit');
+            secondBackend = createBackend(canvas, 'webgl2');
             return secondBackend;
         }),
     ];
@@ -203,8 +203,8 @@ test('runtime ensureSize and render failures recover while preserving size and o
             firstBackend = createBackend(canvas, 'webgpu', { failEnsureSize: true });
             return firstBackend;
         }),
-        provider('canvaskit', async (canvas) => {
-            secondBackend = createBackend(canvas, 'canvaskit');
+        provider('webgl2', async (canvas) => {
+            secondBackend = createBackend(canvas, 'webgl2');
             return secondBackend;
         }),
     ];
@@ -227,8 +227,8 @@ test('runtime ensureSize and render failures recover while preserving size and o
             failedRenderBackend = createBackend(canvas, 'webgpu', { failRender: true });
             return failedRenderBackend;
         }),
-        provider('canvaskit', async (canvas) => {
-            recoveredRenderBackend = createBackend(canvas, 'canvaskit');
+        provider('webgl2', async (canvas) => {
+            recoveredRenderBackend = createBackend(canvas, 'webgl2');
             return recoveredRenderBackend;
         }),
     ];
@@ -251,8 +251,8 @@ test('capture failure waits for document reconstruction and captures from the fa
             firstBackend = createBackend(canvas, 'webgpu', { failCapture: true });
             return firstBackend;
         }),
-        provider('canvaskit', async (canvas) => {
-            secondBackend = createBackend(canvas, 'canvaskit');
+        provider('webgl2', async (canvas) => {
+            secondBackend = createBackend(canvas, 'webgl2');
             return secondBackend;
         }),
     ];
@@ -277,8 +277,8 @@ test('backend device-loss notification uses the next provider and destroy is ide
             firstBackend = createBackend(canvas, 'webgpu');
             return firstBackend;
         }),
-        provider('canvaskit', async (canvas) => {
-            secondBackend = createBackend(canvas, 'canvaskit');
+        provider('webgl2', async (canvas) => {
+            secondBackend = createBackend(canvas, 'webgl2');
             return secondBackend;
         }),
     ];
@@ -289,7 +289,7 @@ test('backend device-loss notification uses the next provider and destroy is ide
     await renderer.capturePixels();
 
     assert.equal(firstBackend.destroyed, true);
-    assert.equal(secondBackend.kind, 'canvaskit');
+    assert.equal(secondBackend.kind, 'webgl2');
     renderer.destroy();
     renderer.destroy();
     assert.equal(secondBackend.destroyed, true);

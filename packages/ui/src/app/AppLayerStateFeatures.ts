@@ -13,7 +13,6 @@ import type { RendererBackend } from '@nvts/renderer';
 
 function getRendererLabel(kind: RendererBackend['kind']): string {
     if (kind === 'webgpu') return 'WebGPU';
-    if (kind === 'canvaskit') return 'CanvasKit';
     return 'WebGL2';
 }
 

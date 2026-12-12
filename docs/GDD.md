@@ -264,7 +264,7 @@ NVTS applications may reuse the framework-independent `@nvts/app-object` model f
 
 ## Shared Core runtime integration
 
-- Use the Shared Core CanvasKit runtime as the software rendering fallback after WebGPU and before the legacy WebGL2 backend.
+- Use WebGPU as the preferred renderer and the existing WebGL2 backend as the fallback. CanvasKit is not part of the selected NVTS library set.
 - Use Shared Core OpenImageIO only as a guarded fallback for its verified limited read-format subset when native browser decoding fails.
 - Expose explicit OpenColorIO color-space conversion without silently changing imported or existing document pixels.
 
@@ -275,4 +275,4 @@ Each registered editor tool shall display a dedicated, recognizable SVG icon. Se
 
 ### Shared Core integration reliability
 
-PhotoMania integrates the verified CanvasKit renderer fallback and the OpenImageIO/OpenColorIO services through stable Shared Core package entrypoints. Both canonical and physical-layout-compatible import paths are supported so tooling resolves the same runtime modules consistently.
+PhotoMania does not require PixiJS: its document renderer uses WebGPU with WebGL2 recovery, and vector shapes use the application vector rasterizer. OpenImageIO and OpenColorIO are available through stable Shared Core package entrypoints.

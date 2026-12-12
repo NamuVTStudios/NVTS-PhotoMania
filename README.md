@@ -771,7 +771,7 @@ Extracting shared components into `NVTS-Shared-Core` (Rust) and `NVTS-Shared-UI`
 - Brush presets are grouped into Sketch, Inking, Decoration, Texture, and Painting. All tools have keyboard shortcuts.
 ## Shared Core Runtime Integration
 
-PhotoMania consumes the public `@nvts/shared-core` library entry points for its CanvasKit rendering fallback, OpenColorIO color transforms, and guarded OpenImageIO image-decoding fallback. WebGPU remains the preferred renderer; CanvasKit is selected before the legacy WebGL2 fallback when WebGPU is unavailable. OpenImageIO is used only when the browser decoder fails and the file extension is within the adapter's explicitly supported subset. PNG remains outside that subset.
+PhotoMania intentionally does not consume PixiJS. Its document pipeline has a dedicated WebGPU renderer with WebGL2 recovery, while vector shapes use the application's own vector rasterizer. Adding PixiJS to this path would duplicate rendering responsibilities without a demonstrated feature requirement. PhotoMania consumes the public `@nvts/shared-core` entry points for OpenColorIO color transforms and guarded OpenImageIO image-decoding fallback. OpenImageIO is used only when the browser decoder fails and the file extension is within the adapter's explicitly supported subset. PNG remains outside that subset.
 
 OpenColorIO is exposed through `transformPixelsColorSpace` for explicit, caller-selected color-space conversions; PhotoMania does not silently reinterpret or transform document pixels.
 
@@ -783,5 +783,5 @@ Every registered PhotoMania tool has its own SVG asset under `apps/web/src/icons
 
 ### Shared Core runtime imports
 
-PhotoMania consumes CanvasKit, OpenImageIO, and OpenColorIO through the executable ESM entrypoints exported by `@nvts/shared-core`. The canonical imports are `@nvts/shared-core/libraries/canvaskit`, `@nvts/shared-core/libraries/openimageio`, and `@nvts/shared-core/libraries/opencolorio`. Vite aliases resolve these entrypoints directly to their Shared Core `index.mjs` files, while TypeScript paths resolve to the matching `index.d.ts` declarations. Physical-layout compatibility subpaths under `libraries/rendering/` and `libraries/imaging/` are also exported.
+PhotoMania consumes OpenImageIO and OpenColorIO through the executable ESM entrypoints exported by `@nvts/shared-core`. The canonical imports are `@nvts/shared-core/libraries/openimageio` and `@nvts/shared-core/libraries/opencolorio`. Vite aliases resolve these entrypoints directly to their Shared Core `index.mjs` files, while TypeScript paths resolve to the matching `index.d.ts` declarations. Physical-layout compatibility subpaths under `libraries/imaging/` are also exported.
 

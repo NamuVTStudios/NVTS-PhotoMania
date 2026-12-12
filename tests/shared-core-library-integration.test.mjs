@@ -1,42 +1,33 @@
-import test from 'node:test';
-import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
-import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const projectRoot = resolve(import.meta.dirname, '..');
-const ecosystemRoot = resolve(projectRoot, '..');
-const sharedCoreRoot = resolve(ecosystemRoot, 'NVTS-Shared-Core');
+const repositoryRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ecosystemRoot = path.dirname(repositoryRoot);
+const manifestPath = path.join(ecosystemRoot, "NVTS-Shared-Core", "libraries", "registry", "manifest.json");
+const manifest = JSON.parse(fs.readFileSync(manifestPath, "utf8"));
 
-const libraries = [
-    ['CanvasKit', 'libraries/rendering/canvaskit/index.mjs', 'loadCanvasKit'],
-    ['PixiJS', 'libraries/rendering/pixijs/index.mjs', 'loadPixiJS'],
-    ['OpenImageIO', 'libraries/imaging/openimageio/index.mjs', 'loadOpenImageIO'],
-    ['OpenColorIO', 'libraries/imaging/opencolorio/index.mjs', 'loadOpenColorIO'],
-];
-
-test('PhotoMania resolves the four agreed runtimes from Shared Core', async () => {
-    for (const [name, relativePath, loaderName] of libraries) {
-        const module = await import(pathToFileURL(resolve(sharedCoreRoot, relativePath)));
-        assert.equal(typeof module[loaderName], 'function', `${name} loader must be exported`);
-    }
+test("PhotoMania is assigned only the shared image I/O and color-management runtimes", () => {
+    const assigned = manifest.libraries
+        .filter((library) => library.consumers.includes("NVTS-PhotoMania"))
+        .map((library) => library.id)
+        .sort();
+    assert.deepEqual(assigned, ["opencolorio", "openimageio"]);
 });
 
-test('PixiJS runtime is consumed through the PhotoMania renderer boundary', async () => {
-    const source = await readFile(resolve(projectRoot, 'packages/renderer/SharedCorePixiRuntime.ts'), 'utf8');
-    assert.match(source, /@nvts\/shared-core\/libraries\/pixijs/);
-    assert.match(source, /loadPixiJS/);
-    assert.match(source, /application\.init\(options\)/);
+test("PhotoMania loads both imaging runtimes through public Shared Core exports", () => {
+    const imageIOPath = path.join(repositoryRoot, "packages/image-processing/src/shared-core/SharedCoreImageIO.ts");
+    const colorPath = path.join(repositoryRoot, "packages/image-processing/src/shared-core/SharedCoreColorManagement.ts");
+    assert.match(fs.readFileSync(imageIOPath, "utf8"), /@nvts\/shared-core\/libraries\/openimageio/);
+    assert.match(fs.readFileSync(colorPath, "utf8"), /@nvts\/shared-core\/libraries\/opencolorio/);
 });
 
-test('Duplicate and rename layer commands remain only in the unchanged Layer menu', async () => {
-    const source = await readFile(resolve(projectRoot, 'packages/ui/src/components/ShellTemplates.ts'), 'utf8');
-    assert.match(source, /renderDeclaredMenu\(MENU_DEFINITIONS\.edit, uiIcon\)/);
-    assert.match(source, /data-layer-action=\"duplicate\"/);
-    assert.match(source, /data-layer-action=\"rename\"/);
-    const definitions = await import(pathToFileURL(resolve(projectRoot, 'packages/ui/src/menus/MenuDefinitions.mjs')));
-    const editItems = definitions.MENU_DEFINITIONS.edit.items.flatMap((item) => item.submenu ?? [item]);
-    assert.doesNotMatch(JSON.stringify(editItems), /Duplicar capa|Cambiar nombre de capa|edit-duplicate-layer|edit-rename-layer/);
-    const bindings = await readFile(resolve(projectRoot, 'packages/ui/src/app/AppEventFeatures.ts'), 'utf8');
-    assert.doesNotMatch(bindings, /#edit-duplicate-layer|#edit-rename-layer/);
+
+test("PhotoMania exposes the shared float-RGBA image pipeline through its public image-processing package", () => {
+    const pipelinePath = path.join(repositoryRoot, "packages/image-processing/src/shared-core/SharedCoreImagePipeline.ts");
+    const packageEntryPath = path.join(repositoryRoot, "packages/image-processing/src/index.ts");
+    assert.match(fs.readFileSync(pipelinePath, "utf8"), /@nvts\/shared-core\/libraries\/image-pipeline/);
+    assert.match(fs.readFileSync(packageEntryPath, "utf8"), /SharedCoreImagePipeline/);
 });

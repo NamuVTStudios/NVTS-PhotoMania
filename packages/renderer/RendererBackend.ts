@@ -13,7 +13,7 @@ export interface RendererRecoveryAware {
 }
 
 export interface RendererBackend {
-    readonly kind: 'webgpu' | 'webgl2' | 'canvaskit';
+    readonly kind: 'webgpu' | 'webgl2';
     /** Crea (o recrea) la textura del lienzo. Si recrea, el contenido se pierde: re-subir todo. */
     ensureSize(width: number, height: number): void;
     /**

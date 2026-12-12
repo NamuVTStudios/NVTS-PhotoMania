@@ -34,18 +34,6 @@ export default defineConfig({
             ),
             // Resolve Shared Core runtimes to their real ESM entrypoints. The package
             // exports expose both short public names and physical-layout compatibility paths.
-            '@nvts/shared-core/libraries/pixijs': fileURLToPath(
-                new URL('../../../NVTS-Shared-Core/libraries/rendering/pixijs/index.mjs', import.meta.url)
-            ),
-            '@nvts/shared-core/libraries/rendering/pixijs': fileURLToPath(
-                new URL('../../../NVTS-Shared-Core/libraries/rendering/pixijs/index.mjs', import.meta.url)
-            ),
-            '@nvts/shared-core/libraries/canvaskit': fileURLToPath(
-                new URL('../../../NVTS-Shared-Core/libraries/rendering/canvaskit/index.mjs', import.meta.url)
-            ),
-            '@nvts/shared-core/libraries/rendering/canvaskit': fileURLToPath(
-                new URL('../../../NVTS-Shared-Core/libraries/rendering/canvaskit/index.mjs', import.meta.url)
-            ),
             '@nvts/shared-core/libraries/openimageio': fileURLToPath(
                 new URL('../../../NVTS-Shared-Core/libraries/imaging/openimageio/index.mjs', import.meta.url)
             ),

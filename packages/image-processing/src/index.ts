@@ -6,4 +6,5 @@ export * from './effects/LayerStyleRenderer';
 
 export * from './shared-core/SharedCoreImageIO';
 export * from './shared-core/SharedCoreColorManagement';
+export * from './shared-core/SharedCoreImagePipeline';
 export * from './brush/BrushTexture';

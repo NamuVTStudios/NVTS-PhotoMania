@@ -456,7 +456,7 @@ The document canvas is the only non-overlay flex item inside `.canvas-stage`. To
 ## Shared Core runtime integration
 
 - Depend on `@nvts/shared-core` through its public package exports; do not import vendor bundle paths directly.
-- CanvasKit renderer fallback owns an offscreen raster surface and only acquires the display canvas 2D context when rendering.
+- The renderer coordinator tries WebGPU first and WebGL2 second. Each provider receives a fresh output canvas; the stable input canvas remains responsible for pointer input and geometry.
 - OpenImageIO decoding is lazy and restricted to the declared supported extension set (`jpg`, `jpeg`, `tif`, `tiff`, `bmp`, `tga`, `ppm`). Unsupported formats continue through the native browser decoder path and are not routed to OpenImageIO.
 - OpenColorIO transforms require explicit input/output color-space names and RGBA dimensions; they are not applied implicitly.
 
@@ -471,8 +471,23 @@ The document canvas is the only non-overlay flex item inside `.canvas-stage`. To
 
 ### Shared Core module resolution
 
-CanvasKit, OpenImageIO, and OpenColorIO are exposed through explicit package export maps in `NVTS-Shared-Core/package.json`. Vite aliases map both canonical public specifiers and physical-layout compatibility specifiers to the executable `index.mjs` entrypoints. TypeScript paths map the same specifiers to their corresponding `index.d.ts` declarations. This keeps runtime resolution and static typing aligned and avoids relying on declaration files as runtime modules.
+OpenImageIO and OpenColorIO are exposed through explicit package export maps in `NVTS-Shared-Core/package.json`. Vite aliases map canonical public specifiers and physical-layout compatibility specifiers to executable `index.mjs` entrypoints. TypeScript paths map the same specifiers to their corresponding `index.d.ts` declarations. This keeps runtime resolution and static typing aligned and avoids relying on declaration files as runtime modules. PixiJS is intentionally not a PhotoMania dependency because the native document renderer and vector rasterizer already cover the application's current rendering responsibilities.
 
 ### Shared template model
 
 The `Template` value object, validation, inheritance resolver, and `TemplateRegistry` are provided by `NVTS-Shared-Core`. `Template` is intentionally not an `AppObject` subclass because a template is immutable preset data rather than a live object with an initialize/dispose lifecycle. PhotoMania receives all 19 generic presets assigned by Shared Core and composes them with its 17 local comic, manga, and manhwa presets. The new-project selector uses `createTemplateGallery` from `NVTS-Shared-UI`; the UI component renders and selects a preset while PhotoMania's document controller remains responsible for applying its dimensions and metadata.
+
+## Shared Core library assignments
+
+The following runtime assignments are provisioned through public `@nvts/shared-core` exports. Each runtime is loaded lazily at the feature boundary; vendor bundles and WASM initialization remain owned by Shared Core.
+
+| Runtime | Version | Consumer service | Intended responsibility |
+|---|---:|---|---|
+| `opencolorio` | 2.6.0 | `imagePipeline` | explicit RGBA color-space transformations |
+| `openimageio` | 3.2.2.0 | `imagePipeline` | experimental image decoding/encoding through verified formats only |
+
+PhotoMania is the only assigned imaging consumer that keeps dedicated application wrappers rather than the generic integration package. Its existing `SharedCoreImageIO` and `SharedCoreColorManagement` modules call the public OpenImageIO and OpenColorIO exports respectively. PixiJS is intentionally not assigned because the native WebGPU/WebGL2 document renderer owns the primary canvas pipeline. A new `SharedCoreImagePipeline` wrapper exposes the combined float-RGBA image I/O/color service for workflows that need that contract; the established RGBA8 import and color-transform adapters remain available for existing editor paths.
+
+OpenImageIO remains experimental. The application must query/use the verified capability list, preserve browser-native fallback for unsupported formats, and must not assume PNG or RAW support from this runtime.
+
+OpenImageIO is experimental and supports only the verified formats exposed by its runtime capability object. Unsupported formats must continue through the application’s native or alternate decoder path.
